@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1.0">
+
+<title>MediLens AI</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Poppins,sans-serif;
+}
+
+body{
+
+background:linear-gradient(135deg,#07131f,#0f2740,#14395f);
+
+color:white;
+
+min-height:100vh;
+
+padding:25px;
+
+}
+
+.container{
+
+max-width:1100px;
+
+margin:auto;
+
+background:rgba(255,255,255,.08);
+
+backdrop-filter:blur(20px);
+
+border-radius:25px;
+
+padding:25px;
+
+box-shadow:0 0 30px rgba(0,255,255,.15);
+
+}
+
+header{
+
+text-align:center;
+
+margin-bottom:30px;
+
+}
+
+header h1{
+
+font-size:42px;
+
+color:#4dd0e1;
+
+}
+
+header p{
+
+margin-top:10px;
+
+opacity:.8;
+
+}
+
+.grid{
+
+display:grid;
+
+grid-template-columns:1fr 1fr;
+
+gap:20px;
+
+}
+
+.card{
+
+background:rgba(255,255,255,.08);
+
+padding:20px;
+
+border-radius:18px;
+
+}
+
+.upload{
+
+border:2px dashed #4dd0e1;
+
+padding:30px;
+
+text-align:center;
+
+border-radius:15px;
+
+cursor:pointer;
+
+}
+
+.upload input{
+
+display:none;
+
+}
+
+button{
+
+width:100%;
+
+padding:15px;
+
+margin-top:15px;
+
+border:none;
+
+border-radius:12px;
+
+background:#00bcd4;
+
+color:white;
+
+font-size:17px;
+
+cursor:pointer;
+
+}
+
+button:hover{
+
+background:#0097a7;
+
+}
+
+#preview{
+
+width:100%;
+
+margin-top:20px;
+
+border-radius:15px;
+
+display:none;
+
+}
+
+textarea{
+
+width:100%;
+
+height:260px;
+
+margin-top:15px;
+
+border:none;
+
+border-radius:15px;
+
+padding:15px;
+
+resize:none;
+
+font-size:15px;
+
+}
+
+.result{
+
+margin-top:15px;
+
+background:#12334d;
+
+padding:15px;
+
+border-radius:12px;
+
+}
+
+.health{
+
+display:flex;
+
+justify-content:space-between;
+
+margin-top:15px;
+
+}
+
+.score{
+
+font-size:28px;
+
+font-weight:bold;
+
+color:#00e676;
+
+}
+
+@media(max-width:800px){
+
+.grid{
+
+grid-template-columns:1fr;
+
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+<h1>🩺 MediLens AI</h1>
+
+<p>
+
+Offline Medical Report Reader & Health Summary
+
+</p>
+
+</header>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>📄 Upload Report</h2>
+
+<label class="upload">
+
+<input
+type="file"
+id="file"
+accept=".pdf,image/*">
+
+📁 Upload Blood Report
+
+</label>
+
+<img id="preview">
+
+<button onclick="readReport()">
+
+🔍 Analyze Report
+
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>📋 OCR Output</h2>
+
+<textarea
+id="ocrText"
+placeholder="Extracted report text will appear here...">
+</textarea>
+
+</div>
+
+</div>
+  <div class="card">
+
+<h2>📊 Health Summary</h2>
+
+<div class="health">
+
+<div>
+
+Health Score
+
+<div class="score" id="score">
+
+--
+
+</div>
+
+</div>
+
+<div>
+
+Risk
+
+<div class="score"
+
+id="risk"
+
+style="color:#ff9800;">
+
+--
+
+</div>
+
+</div>
+
+</div>
+
+<div class="result" id="summary">
+
+Waiting for report...
+
+</div>
+
+</div>
+
+</div>
+
+<br>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>🩸 Blood Report Analysis</h2>
+
+<div class="result" id="hb">
+
+Hemoglobin :
+
+--
+
+</div>
+
+<div class="result" id="wbc">
+
+WBC :
+
+--
+
+</div>
+
+<div class="result" id="rbc">
+
+RBC :
+
+--
+
+</div>
+
+<div class="result" id="platelets">
+
+Platelets :
+
+--
+
+</div>
+
+<div class="result" id="sugar">
+
+Blood Sugar :
+
+--
+
+</div>
+
+<div class="result" id="cholesterol">
+
+Cholesterol :
+
+--
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>🩹 First Aid</h2>
+
+<select id="firstAid">
+
+<option>Choose Emergency</option>
+
+<option>Fever</option>
+
+<option>Burn</option>
+
+<option>Cut</option>
+
+<option>Nose Bleeding</option>
+
+<option>Sprain</option>
+
+<option>Dehydration</option>
+
+<option>Heat Stroke</option>
+
+<option>Choking</option>
+
+</select>
+
+<button onclick="showAid()">
+
+Show First Aid
+
+</button>
+
+<div class="result"
+
+id="aidResult">
+
+Select an emergency.
+
+</div>
+
+</div>
+
+</div>
+
+<br>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>💊 Medicine Information</h2>
+
+<input
+
+id="medicine"
+
+type="text"
+
+placeholder="Search medicine..."
+
+style="width:100%;
+padding:14px;
+border:none;
+border-radius:12px;">
+
+<button onclick="medicineInfo()">
+
+Search
+
+</button>
+
+<div class="result"
+
+id="medicineResult">
+
+Enter a medicine name.
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>⚙️ Tools</h2>
+
+<button onclick="toggleTheme()">
+
+🌙 Toggle Theme
+
+</button>
+
+<button onclick="downloadSummary()">
+
+📥 Download Summary
+
+</button>
+
+<button onclick="saveHistory()">
+
+💾 Save History
+
+</button>
+
+<button onclick="showHistory()">
+
+📜 View History
+
+</button>
+
+</div>
+
+</div>
+
+<script>
+  const fileInput = document.getElementById("file");
+const preview = document.getElementById("preview");
+const ocrText = document.getElementById("ocrText");
+
+let uploadedFile = null;
+
+fileInput.addEventListener("change", (e) => {
+
+uploadedFile = e.target.files[0];
+
+if (!uploadedFile) return;
+
+if (uploadedFile.type.startsWith("image")) {
+
+preview.src = URL.createObjectURL(uploadedFile);
+
+preview.style.display = "block";
+
+} else {
+
+preview.style.display = "none";
+
+}
+
+});
+
+async function readReport(){
+
+if(!uploadedFile){
+
+alert("Please upload a report first.");
+
+return;
+
+}
+
+ocrText.value="Reading report...\nPlease wait...";
+
+if(uploadedFile.type.startsWith("image")){
+
+const result=await Tesseract.recognize(
+uploadedFile,
+"eng"
+);
+
+ocrText.value=result.data.text;
+
+analyzeReport(result.data.text);
+
+}
+
+else if(uploadedFile.type==="application/pdf"){
+
+const reader=new FileReader();
+
+reader.onload=async function(){
+
+const typedarray=new Uint8Array(reader.result);
+
+const pdf=await pdfjsLib.getDocument({
+data:typedarray
+}).promise;
+
+let fullText="";
+
+for(let page=1;page<=pdf.numPages;page++){
+
+const p=await pdf.getPage(page);
+
+const txt=await p.getTextContent();
+
+fullText+=txt.items.map(i=>i.str).join(" ");
+
+}
+
+ocrText.value=fullText;
+
+analyzeReport(fullText);
+
+};
+
+reader.readAsArrayBuffer(uploadedFile);
+
+}
+
+}
+
+function analyzeReport(text){
+
+text=text.toLowerCase();
+
+let score=100;
+
+let summary=[];
+
+if(text.includes("hemoglobin")){
+
+summary.push("🩸 Hemoglobin value found.");
+
+}
+
+if(text.includes("wbc")){
+
+summary.push("🦠 White Blood Cell value found.");
+
+}
+
+if(text.includes("rbc")){
+
+summary.push("🩸 Red Blood Cell value found.");
+
+}
+
+if(text.includes("platelet")){
+
+summary.push("🩹 Platelet value found.");
+
+}
+
+if(text.includes("glucose") || text.includes("sugar")){
+
+summary.push("🍬 Blood Sugar value found.");
+
+}
+
+if(text.includes("cholesterol")){
+
+summary.push("❤️ Cholesterol value found.");
+
+}
+
+document.getElementById("summary").innerHTML=
+summary.length
+?summary.join("<br>")
+:"No common blood parameters detected.";
+
+document.getElementById("score").innerHTML=score+"/100";
+
+document.getElementById("risk").innerHTML="Review Needed";
+
+}
+  /* ===========================
+   FIRST AID DATABASE
+=========================== */
+
+function showAid(){
+
+const type=document.getElementById("firstAid").value;
+
+const aid={
+
+"Fever":"✅ Drink plenty of fluids, rest, wear light clothing, and monitor temperature. Seek medical care if fever is persistent, very high, or accompanied by severe symptoms.",
+
+"Burn":"✅ Cool the burn under cool running water for about 20 minutes. Do not apply ice directly. Cover with a clean, non-stick dressing. Seek medical care for severe burns.",
+
+"Cut":"✅ Wash the wound with clean water, apply gentle pressure to stop bleeding, use an antiseptic if available, and cover with a clean bandage.",
+
+"Nose Bleeding":"✅ Sit upright, lean slightly forward, and pinch the soft part of the nose for 10–15 minutes. If bleeding is heavy or doesn't stop, seek medical care.",
+
+"Sprain":"✅ Follow RICE: Rest, Ice, Compression, Elevation. If severe pain or inability to bear weight occurs, get evaluated by a healthcare professional.",
+
+"Dehydration":"✅ Drink water or oral rehydration solution (ORS). Seek medical care if there is confusion, fainting, or inability to keep fluids down.",
+
+"Heat Stroke":"🚨 This is a medical emergency. Move the person to a cool place, cool them with wet cloths or cool water, and call emergency medical services immediately.",
+
+"Choking":"🚨 If the person cannot breathe or speak, call emergency services immediately and provide appropriate first aid if you are trained."
+
+};
+
+document.getElementById("aidResult").innerHTML=
+
+aid[type] ||
+
+"Please select an emergency.";
+
+}
+
+/* ===========================
+   MEDICINE INFORMATION
+=========================== */
+
+function medicineInfo(){
+
+const med=document.getElementById("medicine")
+.value
+.trim()
+.toLowerCase();
+
+const db={
+
+paracetamol:"Used for reducing fever and relieving pain. Read the label carefully and avoid exceeding the recommended daily dose.",
+
+ibuprofen:"Used for pain, inflammation, and fever. May not be suitable for everyone (for example, some people with stomach ulcers or kidney disease).",
+
+cetirizine:"Commonly used for allergy symptoms such as sneezing and itching. It may cause drowsiness in some people.",
+
+ors:"Oral Rehydration Solution helps replace fluids and electrolytes during dehydration or diarrhea.",
+
+antacid:"Used for temporary relief of acidity and heartburn. Persistent symptoms should be medically evaluated."
+
+};
+
+document.getElementById("medicineResult").innerHTML=
+
+db[med] ||
+
+"Medicine not found in the offline educational database. This app provides general information only and does not prescribe medicines.";
+
+/* ===========================
+   THEME
+=========================== */
+
+}
+
+function toggleTheme(){
+
+document.body.classList.toggle("light");
+
+}
+
+/* ===========================
+   DOWNLOAD SUMMARY
+=========================== */
+
+function downloadSummary(){
+
+const text=document.getElementById("summary").innerText;
+
+const blob=new Blob([text],{type:"text/plain"});
+
+const a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download="Health_Summary.txt";
+
+a.click();
+
+}
+
+/* ===========================
+   HISTORY
+=========================== */
+
+function saveHistory(){
+
+const history=JSON.parse(localStorage.getItem("medilens_history")||"[]");
+
+history.push({
+
+date:new Date().toLocaleString(),
+
+summary:document.getElementById("summary").innerText
+
+});
+
+localStorage.setItem("medilens_history",JSON.stringify(history));
+
+alert("History saved successfully.");
+
+}
+
+function showHistory(){
+
+const history=JSON.parse(localStorage.getItem("medilens_history")||"[]");
+
+if(history.length===0){
+
+alert("No saved history.");
+
+return;
+
+}
+
+let output="Saved Reports\n\n";
+
+history.forEach((item,index)=>{
+
+output+=`${index+1}. ${item.date}\n${item.summary}\n\n`;
+
+});
+
+alert(output);
+
+}
+
+</script>
+
+</body>
+
+</html>
+  
